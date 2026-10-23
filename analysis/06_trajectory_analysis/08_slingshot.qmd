@@ -1,0 +1,73 @@
+---
+title: "Trajectory Analysis - Slingshot"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: svg
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+library(Seurat)
+library(SingleCellExperiment)
+library(scater)
+library(slingshot)
+library(tradeSeq)
+```
+
+## Load integrated data
+```{r}
+NBSGW.integrated <- readRDS(file = "../../data/processed/NBSGW.clustering.resolution.rds")
+```
+
+## Visualize integrated data
+```{r}
+DimPlot(NBSGW.integrated, reduction = "umap.harmony", group.by = "RNA_snn_res.0.8", label = TRUE)
+```
+
+## Visualize integrated data
+```{r}
+DimPlot(NBSGW.integrated, reduction = "pca", group.by = "RNA_snn_res.0.8", label = TRUE, repel = TRUE)
+```
+
+## Convert to SingleCellExperiment
+```{r}
+NBSGW.integrated.sce <- as.SingleCellExperiment(NBSGW.integrated, assay = "RNA")
+```
+
+## Plot SingleCellExperiment
+```{r}
+plotReducedDim(NBSGW.integrated.sce, dimred="UMAP.HARMONY", colour_by="harmony_clusters.2.6")
+```
+
+## Run slingshot
+```{r}
+NBSGW.integrated.sce.sling <- slingshot(NBSGW.integrated.sce, reducedDim='PCA', clusterLabels = NBSGW.integrated.sce@colData@listData[["RNA_snn_res.0.8"]], approx_points = 150, columns = 1:10)
+```
+
+## Plot SingleCellExperiment
+```{r}
+embedded <- embedCurves(NBSGW.integrated.sce.sling, "UMAP.HARMONY")
+embedded_2 <- slingCurves(embedded)[[1]] # second path
+embedded_2 <- data.frame(embedded_2$s[embedded_2$ord,])
+```
+
+## Plot SingleCellExperiment
+```{r}
+plot(reducedDims(NBSGW.integrated.sce.sling)$PCA, col = "red", pch=16, asp = 1)
+lines(SlingshotDataSet(NBSGW.integrated.sce.sling)@curves[["Lineage1"]], lwd=2, col='black')
+```
+
+## Plot SingleCellExperiment
+```{r}
+plotReducedDim(NBSGW.integrated.sce, dimred="UMAP.HARMONY", colour_by="harmony_clusters.2.6") + geom_path(data=embedded_2, aes(x=umapharmony_1, y=umapharmony_2), size=1.2)
+```
+
+
+
+
+
+

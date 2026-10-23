@@ -1,0 +1,30 @@
+---
+title: "Converting Seurat to Anndata"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: png
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+library(Seurat)
+library(zellkonverter)
+```
+
+
+```{r}
+NBSGW.integrated.celltyped <- readH5AD("NBSGW.integrated.celltyped.h5ad")
+```
+
+```{r}
+NBSGW.integrated.celltyped.seurat <- as.Seurat(NBSGW.integrated.celltyped, counts = "X", data = NULL)
+```
+
+## Save converted data
+```{r}
+saveRDS(NBSGW.integrated.celltyped.seurat, file = "../../data/processed/NBSGW.integrated.celltyped.rds")
+```
