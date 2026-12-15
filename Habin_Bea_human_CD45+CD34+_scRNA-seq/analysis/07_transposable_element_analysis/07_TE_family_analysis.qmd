@@ -1,0 +1,144 @@
+---
+title: "Transposable Element Analysis - TE family analysis"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: svg
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+#| message: false
+library(Seurat)
+library(ggplot2)
+library(ggsci)
+library(Matrix)
+library(viridis)
+```
+
+## Load scTE data
+```{r}
+NBSGW.annotated <- readRDS(file = "../../data/processed/scTE/NBSGW.annotated.factored.scTE.rds")
+```
+
+## Load TE metadata table
+```{r}
+TE.metadata <- readRDS("../../data/processed/scTE/NBSGW.TE.metadata.rds")
+```
+
+## Filter out genes
+```{r}
+#| warning: false
+#| message: false
+# Filter out genes: keep only TE features
+te_features <- rownames(TE.metadata)[TE.metadata$feature_type == "TE"]
+NBSGW.annotated <- subset(NBSGW.annotated, features = te_features)
+
+# Get TE counts matrix (features x cells)
+counts_te <- GetAssayData(NBSGW.annotated, assay = "RNA", layer = "counts")
+
+# Subset metadata to TE features in the same order as counts_te
+TE.meta.TE <- TE.metadata[rownames(counts_te), , drop = FALSE]
+stopifnot(identical(rownames(counts_te), rownames(TE.meta.TE)))
+
+# Aggregate by family (sum across subfamilies per cell)
+fam_vec <- TE.meta.TE$repFamily
+keep_fam <- !is.na(fam_vec)
+
+counts_te3 <- counts_te[keep_fam, , drop = FALSE]
+fam_vec2 <- fam_vec[keep_fam]
+
+G_fam <- sparse.model.matrix(~ 0 + factor(fam_vec2))
+colnames(G_fam) <- sub("^factor\\(fam_vec2\\)", "", colnames(G_fam))
+
+counts_by_family <- t(G_fam) %*% counts_te3  # (family x cell)
+
+## Create new assay with family-level counts
+NBSGW.annotated[["TEfamily"]] <- CreateAssayObject(counts = counts_by_family)
+print(rownames(NBSGW.annotated[["TEfamily"]]))
+
+## Normalize the new assay so "data" layer exists for plotting
+DefaultAssay(NBSGW.annotated) <- "TEfamily"
+NBSGW.annotated <- NormalizeData(NBSGW.annotated)
+
+## Use TE familyes as the features to plot
+features <- rownames(NBSGW.annotated[["TEfamily"]])
+```
+
+## Set Idents
+```{r}
+Idents(NBSGW.annotated) <- NBSGW.annotated$cell_type
+```
+
+## Visualize cluster markers with violin plot split by condition
+```{r}
+#| fig-width: 15
+#| fig-height: 6
+#| message: false
+#| label: fig-vlnplot-cluster-markers-split-by-condition
+
+condition.colors.fill <- c("#0433FF80","#FF260080")
+condition.colors.color <- c("#0433FF","#FF2600")
+
+# Loop through each feature and generate the plot
+for (feature in features) {
+  print(VlnPlot(NBSGW.annotated, features = feature, split.by = "condition", pt.size = 0) +
+  scale_fill_manual(values = condition.colors.fill) +
+  scale_color_manual(values = condition.colors.color))
+}
+```
+
+## Visualize cluster markers with umap split by condition
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-cluster-markers-split-by-condition
+
+# Loop through each feature and generate the plot
+for (feature in features) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, coord.fixed = TRUE, min.cutoff = "q01", max.cutoff = "q99") + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256)))) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```
+
+## Set idents
+```{r}
+NBSGW.annotated$celltype_condition <- paste(NBSGW.annotated$cell_type, NBSGW.annotated$condition, sep = "_")
+celltype_condition_order <- rev(c("HSC_Control", "HSC_Alcohol", 
+"MPP_Control", "MPP_Alcohol", 
+"MEP_Control", "MEP_Alcohol", 
+"ERP_Control", "ERP_Alcohol", 
+"MKP_Control", "MKP_Alcohol", 
+"EoP.BaP.MCP_Control", "EoP.BaP.MCP_Alcohol", 
+"GMP_Control", "GMP_Alcohol", 
+"ELP_Control", "ELP_Alcohol", 
+"Pre-DC_Control", "Pre-DC_Alcohol", 
+"Monocyte_Control", "Monocyte_Alcohol", 
+"proNeu_Control", "proNeu_Alcohol", 
+"preNeu_Control", "preNeu_Alcohol", 
+"immNeu_Control", "immNeu_Alcohol", 
+"mNeu_Control", "mNeu_Alcohol", 
+"CLP_Control", "CLP_Alcohol", 
+"Pro-B_Control", "Pro-B_Alcohol", 
+"Large pre-B_Control", "Large pre-B_Alcohol", 
+"Small pre-B_Control", "Small pre-B_Alcohol", 
+"Macrophage_Control", "Macrophage_Alcohol", 
+"Osteoclast_Control", "Osteoclast_Alcohol"
+))
+NBSGW.annotated$celltype_condition <- factor(NBSGW.annotated$celltype_condition, levels = celltype_condition_order)
+Idents(NBSGW.annotated) <- "celltype_condition"
+```
+
+## Visualize cluster markers with dotplot split by condition
+```{r}
+#| fig-width: 15
+#| fig-height: 12
+#| message: false
+#| label: fig-dotplot-cluster-markers-split-by-condition
+
+DotPlot(NBSGW.annotated, features = features) + RotatedAxis() + scale_color_gradientn(colours = rev(magma(256)))
+```

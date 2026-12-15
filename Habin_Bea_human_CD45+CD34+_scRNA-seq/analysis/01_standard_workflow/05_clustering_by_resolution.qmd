@@ -1,0 +1,122 @@
+---
+title: "Standard workflow"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: png
+code-fold: true
+---
+
+## Load libraries and set environment
+```{r}
+#| warning: false
+#| message: false
+library(Seurat)
+library(SeuratWrappers)
+library(harmony)
+```
+
+## Load filtered data
+```{r}
+NBSGW.filtered <- readRDS(file = "../../data/processed/NBSGW.filtered.rds")
+```
+
+## Re-run standard workflow
+```{r}
+#| warning: false
+#| message: false
+NBSGW.filtered <- NormalizeData(object = NBSGW.filtered)
+NBSGW.filtered <- FindVariableFeatures(object = NBSGW.filtered)
+NBSGW.filtered <- ScaleData(object = NBSGW.filtered)
+NBSGW.filtered <- RunPCA(object = NBSGW.filtered, npcs = 50)
+ElbowPlot(NBSGW.filtered, ndims = 50)
+NBSGW.filtered <- FindNeighbors(object = NBSGW.filtered, dims = 1:50)
+NBSGW.filtered <- FindClusters(object = NBSGW.filtered, cluster.name = "unintegrated_clusters")
+NBSGW.filtered <- RunUMAP(object = NBSGW.filtered, dims = 1:50, reduction.name = "umap.unintegrated")
+```
+
+## View clusters with label
+```{r}
+#| fig-width: 7
+#| fig-height: 5
+DimPlot(NBSGW.filtered, label = TRUE)
+```
+
+## Integrate using Harmony
+```{r}
+#| warning: false
+#| message: false
+
+# Harmony
+NBSGW.filtered <- IntegrateLayers(
+  object = NBSGW.filtered, method = HarmonyIntegration,
+  orig.reduction = "pca", new.reduction = "integrated.harmony",
+  npcs = 50)
+NBSGW.filtered <- FindNeighbors(NBSGW.filtered, reduction = "integrated.harmony", dims = 1:50)
+NBSGW.filtered <- FindClusters(NBSGW.filtered, resolution = c(2, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 3.2, 3.3, 3.4, 3.5), cluster.name = c("harmony_clusters.2", "harmony_clusters.2.6", 
+                                                "harmony_clusters.2.7", 
+                                                "harmony_clusters.2.8", 
+                                                "harmony_clusters.2.9", 
+                                                "harmony_clusters.3", 
+                                                "harmony_clusters.3.1", 
+                                                "harmony_clusters.3.2", 
+                                                "harmony_clusters.3.3", 
+                                                "harmony_clusters.3.4", 
+                                                "harmony_clusters.3.5"))
+NBSGW.filtered <- RunUMAP(NBSGW.filtered, reduction = "integrated.harmony", dims = 1:50, reduction.name = "umap.harmony")
+```
+
+## Join layers
+```{r}
+NBSGW.filtered[["RNA"]] <- JoinLayers(object = NBSGW.filtered[["RNA"]])
+```
+
+## Save data that was harmony integrated and clustered with multiple resolutions
+```{r}
+saveRDS(NBSGW.filtered, file = "../../data/processed/NBSGW.clustering.resolution.rds")
+```
+
+## View clusters with label
+```{r}
+#| fig-width: 7
+#| fig-height: 5
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2", label = TRUE)
+```
+
+## View clusters with different resolution
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2.6", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2.7", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2.8", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2.9", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3.1", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3.2", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3.3", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3.4", label = TRUE)
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.3.5", label = TRUE)
+```
+
+## View clusters split by date
+```{r}
+#| fig-width: 11
+#| fig-height: 5
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2", split.by = "date")
+```
+
+## View clusters split by condition
+```{r}
+#| fig-width: 11
+#| fig-height: 5
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2", split.by = "condition")
+```
+
+## View clusters split by sample
+```{r}
+#| fig-width: 30
+#| fig-height: 5
+DimPlot(NBSGW.filtered, reduction = "umap.harmony", group.by = "harmony_clusters.2", split.by = "orig.ident")
+```

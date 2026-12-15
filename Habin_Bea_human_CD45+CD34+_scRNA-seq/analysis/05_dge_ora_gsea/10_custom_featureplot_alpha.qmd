@@ -1,0 +1,58 @@
+---
+title: "Custom Feature Plots with Alpha"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: png
+        fig-dpi: 1200
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+library(Seurat)
+library(ggplot2)
+library(ggsci)
+library(ggpubr)
+library(dplyr)
+library(viridis)
+```
+
+## Load annotated data
+```{r}
+NBSGW.annotated <- readRDS(file = "../../data/processed/NBSGW.annotated.factored.rds")
+```
+
+::: {.callout-note}
+The disadvantage of FeaturePlots is that a dot can be covered by another dot. Because scRNA-seq is naturally inflated with zero expression, expressing cells (purple dots) are covered by non-expressing cells (gray dots), which makes the plots of Control and Alcohol look the same even for genes such as IFI6.  
+Theoretically, making the plot extremely large so that a dot is not covered by another dot is the best solution but is not practical. Making the dot size smaller is the same thing, but the smallest possible size is already set by default.  
+A practical solution is to set order = TRUE to order the cells from highest to least expression of the gene so that higher expressing cells are at the top layer of the graph.  
+The disadvantage of order = TRUE is that the purple dots cover the gray dots and makes the graph artificially inflated with expressing cells. A possible solution is to set alpha = 0.5 (alpha is transparency) to show the gray dots behind the purple dots. The disadvantage of alpha is that the dots look less clear.  
+Thus, a choice between clarity and slightly more accuracy must be made (graphs of ordered cells without alpha and graphs of ordered cells with alpha are in different files).  
+The number of cell types in these graphs must be carefully considered. The number of cells of Pro-B cells are more abundant in the Control group, so there may seem to be more purple dots in the Control groups (since purple dots hide the gray dots).
+:::
+
+## Visualize cell types
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-cell-types
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize features with umap split by condition with alpha
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-rna-sensors-ifn-split-by-condition-alpha
+features <- c("IFI6", "IFI44", "MX1", "EIF2AK2", "OAS1", "OAS2", "OAS3", "IFIH1", "DDX58", "IRF7", "IRF3", "IRF9")
+
+# Loop through each feature and generate the plot
+for (feature in features) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, alpha = 0.5, coord.fixed = TRUE) + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256))), limits = c(0, max_value)) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```

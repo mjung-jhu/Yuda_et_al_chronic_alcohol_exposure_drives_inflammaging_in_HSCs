@@ -1,0 +1,21 @@
+#!/bin/bash
+#SBATCH --job-name=bash_hbea1         # Job name
+#SBATCH --output=bash.job.%j.out      # Standard output file
+#SBATCH --error=bash.job.%j.error     # Standard error file
+#SBATCH --partition=shared            # Partition or queue name
+#SBATCH --nodes=1                     # Number of nodes
+#SBATCH --cpus-per-task=10            # Number of CPU cores per task
+#SBATCH --time=23:00:00               # Maximum runtime (D-HH:MM:SS)
+#SBATCH --mail-type=END,FAIL          # Send email at job completion
+#SBATCH --mail-user=hbea1@jhu.edu     # Email address for notifications
+
+./08_compress_output_by_cohort.sh
+
+cat 1>&2 <<END
+
+###############################################################################
+
+                  FINISHED 08_compress_output_by_cohort.sh
+
+###############################################################################
+END

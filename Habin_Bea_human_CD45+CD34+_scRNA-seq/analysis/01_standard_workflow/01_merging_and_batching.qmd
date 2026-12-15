@@ -1,0 +1,87 @@
+---
+title: "Standard Workflow - Merging and Batching"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: png
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+#| message: false
+library(Seurat)
+```
+
+## Load raw data
+```{r}
+HB07A.data <- Read10X(data.dir = "../../data/raw/HB07A/filtered_feature_bc_matrix/")
+HB07A <- CreateSeuratObject(counts = HB07A.data)
+HB07A$orig.ident <- "HB07A"
+HB07A$condition <- "Alcohol"
+HB07A$date <- "053123"
+HB07A$condition_date <- "Alcohol_053123"
+
+HB10C.data <- Read10X(data.dir = "../../data/raw/HB10C/filtered_feature_bc_matrix/")
+HB10C <- CreateSeuratObject(counts = HB10C.data)
+HB10C$orig.ident <- "HB10C"
+HB10C$condition <- "Control"
+HB10C$date <- "053123"
+HB10C$condition_date <- "Control_053123"
+
+HB22A.data <- Read10X(data.dir = "../../data/raw/HB22A/filtered_feature_bc_matrix/")
+HB22A <- CreateSeuratObject(counts = HB22A.data)
+HB22A$orig.ident <- "HB22A"
+HB22A$condition <- "Alcohol"
+HB22A$date <- "072723"
+HB22A$condition_date <- "Alcohol_072723"
+
+HB23C.data <- Read10X(data.dir = "../../data/raw/HB23C/filtered_feature_bc_matrix/")
+HB23C <- CreateSeuratObject(counts = HB23C.data)
+HB23C$orig.ident <- "HB23C"
+HB23C$condition <- "Control"
+HB23C$date <- "072723"
+HB23C$condition_date <- "Control_072723"
+
+HB26A.data <- Read10X(data.dir = "../../data/raw/HB26A/filtered_feature_bc_matrix/")
+HB26A <- CreateSeuratObject(counts = HB26A.data)
+HB26A$orig.ident <- "HB26A"
+HB26A$condition <- "Alcohol"
+HB26A$date <- "072723"
+HB26A$condition_date <- "Alcohol_072723"
+
+HB27C.data <- Read10X(data.dir = "../../data/raw/HB27C/filtered_feature_bc_matrix./")
+HB27C <- CreateSeuratObject(counts = HB27C.data)
+HB27C$orig.ident <- "HB27C"
+HB27C$condition <- "Control"
+HB27C$date <- "072723"
+HB27C$condition_date <- "Control_072723"
+```
+
+## Merge data
+```{r}
+NBSGW.merged <- merge(x = HB07A, y = c(HB10C, HB22A, HB23C, HB26A, HB27C), add.cell.ids = c("HB07A", "HB10C", "HB22A", "HB23C", "HB26A", "HB27C"), project = "NBSGW")
+```
+
+## Save merged data
+```{r}
+saveRDS(NBSGW.merged, file = "../../data/processed/NBSGW.merged.rds")
+```
+
+## Load merged data
+```{r}
+NBSGW.merged <- readRDS(file = "../../data/processed/NBSGW.merged.rds")
+```
+
+## Batch the data by date
+```{r}
+NBSGW.merged[["RNA"]] <- JoinLayers(object = NBSGW.merged[["RNA"]])
+NBSGW.merged[["RNA"]] <- split(x = NBSGW.merged[["RNA"]], f = NBSGW.merged$date)
+```
+
+## Save batched data
+```{r}
+saveRDS(NBSGW.merged, file = "../../data/processed/NBSGW.batched.rds")
+```
