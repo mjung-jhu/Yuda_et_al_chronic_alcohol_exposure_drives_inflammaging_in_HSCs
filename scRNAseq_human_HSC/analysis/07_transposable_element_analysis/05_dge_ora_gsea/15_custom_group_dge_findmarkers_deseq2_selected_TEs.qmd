@@ -1,0 +1,288 @@
+---
+title: "Custom Group DGE FindMarkers DESeq2 - Custom TEs (Inflammation, Aging, Upregulated)"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: svg
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+#| message: false
+library(Seurat)
+library(ggplot2)
+library(ggsci)
+library(ggpubr)
+library(dplyr)
+library(viridis)
+library(openxlsx)
+```
+
+## Load annotated data
+```{r}
+NBSGW.annotated <- readRDS(file = "../../../data/processed/scTE/NBSGW.annotated.factored.scTE.rds")
+```
+
+## Load TE metadata table
+```{r}
+TE.metadata <- readRDS("../../../data/processed/scTE/NBSGW.TE.metadata.rds")
+```
+
+## Get only the TEs as features
+```{r}
+TE.features <- rownames(TE.metadata)[TE.metadata$feature_type == "TE"]
+```
+
+## Visualize cell types
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-cell-types
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Define custom TE list
+```{r}
+# These are commonly discussed TE families/subfamilies in human innate immune activation and aging contexts.
+# Not every name will exist in every scTE reference; we filter to those present.
+
+inflammation_TEs_raw <- c(
+  # Alu family (innate immune activation / dsRNA contexts)
+  "AluY", "AluSx", "AluSc", "AluSg", "AluJb", "AluJo",
+  # MER41 family (ERV-derived immune regulatory elements)
+  "MER41A", "MER41B", "MER41C",
+  # HERV-K / HML-2 related annotations (common RepeatMasker names vary)
+  "HERVK-int", "LTR5_Hs", "LTR5A", "LTR5B",
+  # Some LTRs often seen in immune regulatory contexts (naming varies by build)
+  "LTR12C", "LTR12D"
+)
+
+aging_TEs_raw <- c(
+  # LINE-1 recent subfamilies (senescence / inflammaging)
+  "L1HS", "L1PA2", "L1PA3", "L1PA4", "L1PA5",
+  # SVA (young hominid-specific retrotransposons; sometimes up in stress/aging datasets)
+  "SVA_F", "SVA_E", "SVA_D", "SVA_C",
+  # HERV / LTR elements often active in pluripotency/senescence contexts depending on dataset
+  "HERVH-int", "LTR7", "LTR7Y", "LTR7B",
+  # Alu can also show up in aging-related inflammatory phenotypes
+  "AluY", "AluSx"
+)
+
+# Keep only those actually present in your object
+inflammation_TEs <- intersect(inflammation_TEs_raw, rownames(NBSGW.annotated[["RNA"]]))
+aging_TEs        <- intersect(aging_TEs_raw,        rownames(NBSGW.annotated[["RNA"]]))
+
+# Report what was found/missing
+cat("Inflammation TE candidates present:", length(inflammation_TEs), "\n")
+cat("Aging TE candidates present:", length(aging_TEs), "\n")
+
+missing_inflam <- setdiff(inflammation_TEs_raw, rownames(NBSGW.annotated[["RNA"]]))
+missing_aging  <- setdiff(aging_TEs_raw,        rownames(NBSGW.annotated[["RNA"]]))
+
+if (length(missing_inflam) > 0) {
+  cat("Inflammation list missing in this reference:\n")
+  print(missing_inflam)
+}
+if (length(missing_aging) > 0) {
+  cat("Aging list missing in this reference:\n")
+  print(missing_aging)
+}
+
+positive_HSC_TEs_wilcox <- c("LTR35B", "MER31B", "MER9a3", "LTR15", "REP522")
+positive_HSC_TEs_deseq2 <- c("LTR35A", "Ricksha", "LTR35", "LTR3A", "LOR1b")
+positive_HSC_TEs <- c("LTR35B", "MER31B", "MER9a3", "LTR15", "REP522", "LTR35A", "Ricksha", "LTR35", "LTR3A", "LOR1b")
+```
+
+## Set Idents
+```{r}
+Idents(NBSGW.annotated) <- NBSGW.annotated$cell_type
+```
+
+## Visualize cluster markers with violin plot split by condition for inflammation TEs
+```{r}
+#| fig-width: 15
+#| fig-height: 6
+#| message: false
+#| label: fig-vlnplot-split-by-condition-inflammation
+
+condition.colors.fill <- c("#0433FF80","#FF260080")
+condition.colors.color <- c("#0433FF","#FF2600")
+
+# Loop through each feature and generate the plot
+for (feature in inflammation_TEs) {
+  print(VlnPlot(NBSGW.annotated, features = feature, split.by = "condition", pt.size = 0) +
+  scale_fill_manual(values = condition.colors.fill) +
+  scale_color_manual(values = condition.colors.color))
+}
+```
+
+## Visualize cluster markers with umap split by condition for inflammation TEs
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-split-by-condition-inflammation
+
+# Loop through each feature and generate the plot
+for (feature in inflammation_TEs) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, coord.fixed = TRUE) + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256))), limits = c(0, max_value)) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```
+
+## Visualize cluster markers with violin plot split by condition for aging TEs
+```{r}
+#| fig-width: 15
+#| fig-height: 6
+#| message: false
+#| label: fig-vlnplot-split-by-condition-aging
+
+condition.colors.fill <- c("#0433FF80","#FF260080")
+condition.colors.color <- c("#0433FF","#FF2600")
+
+# Loop through each feature and generate the plot
+for (feature in aging_TEs) {
+  print(VlnPlot(NBSGW.annotated, features = feature, split.by = "condition", pt.size = 0) +
+  scale_fill_manual(values = condition.colors.fill) +
+  scale_color_manual(values = condition.colors.color))
+}
+```
+
+## Visualize cluster markers with umap split by condition for aging TEs
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-split-by-condition-aging
+
+# Loop through each feature and generate the plot
+for (feature in aging_TEs) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, coord.fixed = TRUE) + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256))), limits = c(0, max_value)) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```
+
+## Visualize cluster markers with violin plot split by condition for positive HSC TEs wilcox
+```{r}
+#| fig-width: 15
+#| fig-height: 6
+#| message: false
+#| label: fig-vlnplot-split-by-condition-up-hsc-wilcox
+
+condition.colors.fill <- c("#0433FF80","#FF260080")
+condition.colors.color <- c("#0433FF","#FF2600")
+
+# Loop through each feature and generate the plot
+for (feature in positive_HSC_TEs_wilcox) {
+  print(VlnPlot(NBSGW.annotated, features = feature, split.by = "condition", pt.size = 0) +
+  scale_fill_manual(values = condition.colors.fill) +
+  scale_color_manual(values = condition.colors.color))
+}
+```
+
+## Visualize cluster markers with umap split by condition for positive HSC TEs wilcox
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-split-by-condition-up-hsc-wilcox
+
+# Loop through each feature and generate the plot
+for (feature in positive_HSC_TEs_wilcox) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, coord.fixed = TRUE) + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256))), limits = c(0, max_value)) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```
+
+## Visualize cluster markers with violin plot split by condition for positive HSC TEs deseq2
+```{r}
+#| fig-width: 15
+#| fig-height: 6
+#| message: false
+#| label: fig-vlnplot-split-by-condition-up-hsc-deseq2
+
+condition.colors.fill <- c("#0433FF80","#FF260080")
+condition.colors.color <- c("#0433FF","#FF2600")
+
+# Loop through each feature and generate the plot
+for (feature in positive_HSC_TEs_deseq2) {
+  print(VlnPlot(NBSGW.annotated, features = feature, split.by = "condition", pt.size = 0) +
+  scale_fill_manual(values = condition.colors.fill) +
+  scale_color_manual(values = condition.colors.color))
+}
+```
+
+## Visualize cluster markers with umap split by condition for positive HSC TEs deseq2
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| message: false
+#| label: fig-feature-split-by-condition-up-hsc-deseq2
+
+# Loop through each feature and generate the plot
+for (feature in positive_HSC_TEs_deseq2) {
+  max_value <- max(FetchData(NBSGW.annotated, vars = feature, layer = "data"))
+  print(FeaturePlot(NBSGW.annotated, reduction = "umap.harmony", features = feature, split.by = "condition", order = TRUE, coord.fixed = TRUE) + theme(legend.position = "right") & scale_color_gradientn(colours = c("lightgrey", rev(magma(256))), limits = c(0, max_value)) & labs(x = "UMAP 1", y = "UMAP 2", title = NULL))
+}
+```
+
+## Set idents
+```{r}
+NBSGW.annotated$celltype_condition <- paste(NBSGW.annotated$cell_type, NBSGW.annotated$condition, sep = "_")
+celltype_condition_order <- rev(c("HSC_Control", "HSC_Alcohol", 
+"MPP_Control", "MPP_Alcohol", 
+"MEP_Control", "MEP_Alcohol", 
+"ERP_Control", "ERP_Alcohol", 
+"MKP_Control", "MKP_Alcohol", 
+"EoP.BaP.MCP_Control", "EoP.BaP.MCP_Alcohol", 
+"GMP_Control", "GMP_Alcohol", 
+"ELP_Control", "ELP_Alcohol", 
+"Pre-DC_Control", "Pre-DC_Alcohol", 
+"Monocyte_Control", "Monocyte_Alcohol", 
+"proNeu_Control", "proNeu_Alcohol", 
+"preNeu_Control", "preNeu_Alcohol", 
+"immNeu_Control", "immNeu_Alcohol", 
+"mNeu_Control", "mNeu_Alcohol", 
+"CLP_Control", "CLP_Alcohol", 
+"Pro-B_Control", "Pro-B_Alcohol", 
+"Large pre-B_Control", "Large pre-B_Alcohol", 
+"Small pre-B_Control", "Small pre-B_Alcohol", 
+"Macrophage_Control", "Macrophage_Alcohol", 
+"Osteoclast_Control", "Osteoclast_Alcohol"
+))
+NBSGW.annotated$celltype_condition <- factor(NBSGW.annotated$celltype_condition, levels = celltype_condition_order)
+Idents(NBSGW.annotated) <- "celltype_condition"
+```
+
+## Visualize cluster markers with dotplot split by condition for inflammation TEs
+```{r}
+#| fig-width: 8.1
+#| fig-height: 12
+#| message: false
+#| label: fig-dotplot-split-by-condition-inflammation
+
+DotPlot(NBSGW.annotated, features = inflammation_TEs) + RotatedAxis() + scale_color_gradientn(colours = rev(magma(256)))
+```
+
+## Visualize cluster markers with dotplot split by condition for aging TEs
+```{r}
+#| fig-width: 7.6
+#| fig-height: 12
+#| message: false
+#| label: fig-dotplot-split-by-condition-aging
+
+DotPlot(NBSGW.annotated, features = aging_TEs) + RotatedAxis() + scale_color_gradientn(colours = rev(magma(256)))
+```
+
+## Visualize cluster markers with dotplot split by condition for positive HSC TEs
+```{r}
+#| fig-width: 7.2
+#| fig-height: 12
+#| message: false
+#| label: fig-dotplot-split-by-condition-up-hsc
+
+DotPlot(NBSGW.annotated, features = positive_HSC_TEs) + RotatedAxis() + scale_color_gradientn(colours = rev(magma(256)))
+```

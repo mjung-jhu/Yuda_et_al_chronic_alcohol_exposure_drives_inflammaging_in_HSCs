@@ -1,0 +1,145 @@
+---
+title: "Cell Cycle"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: svg
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+library(Seurat)
+library(ggplot2)
+library(ggsci)
+library(ggpubr)
+library(dplyr)
+library(patchwork)
+```
+
+## Load annotated data
+```{r}
+NBSGW.annotated <- readRDS(file = "../../data/processed/NBSGW.annotated.factored.rds")
+```
+
+## Visualize cell types
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-cell-types
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Score based on cell cycle genes
+```{r}
+s.genes <- cc.genes.updated.2019$s.genes
+g2m.genes <- cc.genes.updated.2019$g2m.genes
+
+NBSGW.annotated <- CellCycleScoring(NBSGW.annotated, s.features = s.genes, g2m.features = g2m.genes, set.ident = TRUE)
+
+phase_type_order <- c("G1", "S", "G2M")
+NBSGW.annotated$Phase <- factor(NBSGW.annotated$Phase, levels = phase_type_order)
+
+table(NBSGW.annotated$Phase)
+```
+
+## Check stats by condition
+```{r}
+table(NBSGW.annotated$condition, NBSGW.annotated$Phase)
+```
+
+## Graph cell cycle by condition for all cell types
+```{r}
+#| fig-width: 7
+#| fig-height: 4
+#| label: fig-pie-cell-cycle-all-cell-types
+cell_cycle <- table(NBSGW.annotated$Phase, NBSGW.annotated$condition)
+cell_cycle <- as.data.frame(cell_cycle)
+colnames(cell_cycle) <- c("Phase", "Condition", "Frequency")
+cell_cycle_control <- cell_cycle %>% filter(Condition == "Control") %>%
+    group_by(Condition) %>%
+    mutate(Percentage = Frequency / sum(Frequency) * 100) %>%
+    mutate(PerRound = round(Frequency / sum(Frequency) * 100)) %>% 
+    ungroup()
+cell_cycle_alcohol <- cell_cycle %>% filter(Condition == "Alcohol") %>%
+    group_by(Condition) %>%
+    mutate(Percentage = Frequency / sum(Frequency) * 100) %>%
+    mutate(PerRound = round(Frequency / sum(Frequency) * 100)) %>% 
+    ungroup()
+
+labs_control <- paste0(cell_cycle_control$PerRound, "%")
+labs_alcohol <- paste0(cell_cycle_alcohol$PerRound, "%")
+
+pie_control <- ggpie(cell_cycle_control, "Percentage", label = labs_control, fill = "Phase", lab.pos = "in", lab.font = "white", lab.adjust = 0, color = "white", palette = c("#1F77B4FF","#FF7F0EFF", "#2CA02CFF")) + 
+  labs(title = "Control") + 
+  theme(plot.title = element_text(hjust = 0.5), legend.position = "none")
+
+pie_alcohol <- ggpie(cell_cycle_alcohol, "Percentage", label = labs_alcohol, fill = "Phase", lab.pos = "in", lab.font = "white", lab.adjust = 0, color = "white", palette = c("#1F77B4FF","#FF7F0EFF", "#2CA02CFF")) + 
+  labs(title = "Alcohol") + 
+  theme(plot.title = element_text(hjust = 0.5), legend.position = "right")
+
+combined_plot <- (pie_control + pie_alcohol) + plot_annotation(title = "All cell types", theme = theme(plot.title = element_text(hjust = 0.435)))
+
+print(combined_plot)
+```
+
+## Visualize cell cycle by condition for each cell type
+```{r}
+#| fig-width: 7
+#| fig-height: 4
+#| label: fig-pie-cell-cycle-by-cell-type
+# Get the list of unique cell types
+cell_types <- unique(NBSGW.annotated$cell_type)
+
+# Loop through each cell type and generate the plot
+for (celltype in cell_types) {
+  NBSGW.subset <- subset(NBSGW.annotated, subset = cell_type == celltype)
+  
+  cell_cycle <- table(NBSGW.subset$Phase, NBSGW.subset$condition)
+  cell_cycle <- as.data.frame(cell_cycle)
+  colnames(cell_cycle) <- c("Phase", "Condition", "Frequency")
+  cell_cycle_control <- cell_cycle %>% filter(Condition == "Control") %>%
+      group_by(Condition) %>%
+      mutate(Percentage = Frequency / sum(Frequency) * 100) %>%
+      mutate(PerRound = round(Frequency / sum(Frequency) * 100)) %>% 
+      ungroup()
+  cell_cycle_alcohol <- cell_cycle %>% filter(Condition == "Alcohol") %>%
+      group_by(Condition) %>%
+      mutate(Percentage = Frequency / sum(Frequency) * 100) %>%
+      mutate(PerRound = round(Frequency / sum(Frequency) * 100)) %>% 
+      ungroup()
+  
+  labs_control <- paste0(cell_cycle_control$PerRound, "%")
+  labs_alcohol <- paste0(cell_cycle_alcohol$PerRound, "%")
+  
+  pie_control <- ggpie(cell_cycle_control, "Percentage", label = labs_control, fill = "Phase", lab.pos = "in", lab.font = "white", lab.adjust = 0, color = "white", palette = c("#1F77B4FF","#FF7F0EFF", "#2CA02CFF")) + 
+    labs(title = "Control") + 
+    theme(plot.title = element_text(hjust = 0.5), legend.position = "none")
+  
+  pie_alcohol <- ggpie(cell_cycle_alcohol, "Percentage", label = labs_alcohol, fill = "Phase", lab.pos = "in", lab.font = "white", lab.adjust = 0, color = "white", palette = c("#1F77B4FF","#FF7F0EFF", "#2CA02CFF")) + 
+    labs(title = "Alcohol") + 
+    theme(plot.title = element_text(hjust = 0.5), legend.position = "right")
+  
+  combined_plot <- (pie_control + pie_alcohol) + plot_annotation(title = celltype, theme = theme(plot.title = element_text(hjust = 0.435)))
+  
+  print(combined_plot)
+}
+```
+
+## Visualize cell cycle with umap
+```{r}
+#| fig-width: 10
+#| fig-height: 7
+#| label: fig-umap-cell-cycle
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "Phase") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell cycle with umap split by condition
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| label: fig-umap-cell-cycle-split-by-condition
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "Phase", split.by = "condition") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```

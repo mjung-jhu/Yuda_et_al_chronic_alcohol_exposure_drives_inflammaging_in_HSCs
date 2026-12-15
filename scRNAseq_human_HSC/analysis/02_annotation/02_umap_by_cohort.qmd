@@ -1,0 +1,235 @@
+---
+title: "UMAP (By Cohort)"
+author: "Habin Bea"
+date: today
+format:
+    html:
+        fig-format: svg
+code-fold: true
+---
+
+## Load libraries
+```{r}
+#| warning: false
+library(Seurat)
+library(ggplot2)
+library(ggsci)
+library(dplyr)
+```
+
+## Load annotated data
+```{r}
+NBSGW.annotated <- readRDS(file = "../../data/processed/NBSGW.annotated.factored.rds")
+```
+
+## Visualize cell types
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-cell-types
+DimPlot(NBSGW.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Split the cohorts into two seurat objects
+```{r}
+NBSGW.053123.annotated <- subset(NBSGW.annotated, subset = date == "053123")
+NBSGW.072723.annotated <- subset(NBSGW.annotated, subset = date == "072723")
+```
+
+## Visualize cell types of 053123 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-053123-cell-types
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (small version) of 053123 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-053123-cell-types-label-small
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (medium version) of 053123 cohort
+```{r}
+#| fig-width: 10
+#| fig-height: 7
+#| label: fig-umap-053123-cell-types-label-medium
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (large version) of 053123 cohort
+```{r}
+#| fig-width: 12
+#| fig-height: 12
+#| label: fig-umap-053123-cell-types-label-large
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition of 053123 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-053123-cell-types-split-by-condition
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (small version) of 053123 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-053123-cell-types-split-by-condition-label-small
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (medium version) of 053123 cohort
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| label: fig-umap-053123-cell-types-split-by-condition-label-medium
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (large version) of 053123 cohort
+```{r}
+#| fig-width: 20
+#| fig-height: 12
+#| label: fig-umap-053123-cell-types-split-by-condition-label-large
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by sample of 053123 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-053123-cell-types-split-by-sample
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "orig.ident") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages of 053123 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-053123-lineages
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "lineage") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages split by condition of 053123 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-053123-split-by-condition
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "lineage", split.by = "condition") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages split by sample of 053123 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-053123-split-by-sample
+DimPlot(NBSGW.053123.annotated, reduction = "umap.harmony", group.by = "lineage", split.by = "orig.ident") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types of 072723 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-072723-cell-types
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (small version) of 072723 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-072723-cell-types-label-small
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (medium version) of 072723 cohort
+```{r}
+#| fig-width: 10
+#| fig-height: 7
+#| label: fig-umap-072723-cell-types-label-medium
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types with label (large version) of 072723 cohort
+```{r}
+#| fig-width: 12
+#| fig-height: 12
+#| label: fig-umap-072723-cell-types-label-large
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition of 072723 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-072723-cell-types-split-by-condition
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (small version) of 072723 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-072723-cell-types-split-by-condition-label-small
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (medium version) of 072723 cohort
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+#| label: fig-umap-072723-cell-types-split-by-condition-label-medium
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by condition with label (large version) of 072723 cohort
+```{r}
+#| fig-width: 20
+#| fig-height: 12
+#| label: fig-umap-072723-cell-types-split-by-condition-label-large
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "condition", label = TRUE, repel = TRUE) + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize cell types split by sample of 072723 cohort
+```{r}
+#| fig-width: 22
+#| fig-height: 6
+#| label: fig-umap-072723-cell-types-split-by-sample
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "cell_type", split.by = "orig.ident") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages of 072723 cohort
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+#| label: fig-umap-072723-lineages
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "lineage") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages split by condition of 072723 cohort
+```{r}
+#| fig-width: 13
+#| fig-height: 6
+#| label: fig-umap-072723-split-by-condition
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "lineage", split.by = "condition") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Visualize lineages split by sample of 072723 cohort
+```{r}
+#| fig-width: 22
+#| fig-height: 6
+#| label: fig-umap-072723-split-by-sample
+DimPlot(NBSGW.072723.annotated, reduction = "umap.harmony", group.by = "lineage", split.by = "orig.ident") + coord_fixed(xlim = c(-14, 15), ylim = c(-12, 17)) + labs(x = "UMAP 1", y = "UMAP 2", title = NULL) + scale_color_d3(palette = "category20")
+```
+
+## Save factored annotated data of both cohorts
+```{r}
+saveRDS(NBSGW.053123.annotated, file = "../../data/processed/NBSGW.053123.annotated.factored.rds")
+saveRDS(NBSGW.072723.annotated, file = "../../data/processed/NBSGW.072723.annotated.factored.rds")
+```
