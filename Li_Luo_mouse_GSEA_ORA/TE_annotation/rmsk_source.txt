@@ -1,0 +1,4 @@
+Original uploaded mm10 rmsk.txt
+Bytes: 466069652
+SHA256: 140c1d9bdc7b55c1ee027867673b083d0d56678bc200831fb7f3baab7001fd9b
+Source: UCSC mm10 RepeatMasker table; exact download date not supplied.
